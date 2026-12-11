@@ -37,6 +37,7 @@ function Title({ children }: { children: string }) {
   return <Text style={styles.title}>{children}</Text>;
 }
 
+// TELA INICIAL
 export function HomeScreen() {
   const pendentes = atividadesMock.filter(
     item => item.status !== 'CONCLUIDA'
@@ -72,6 +73,7 @@ export function HomeScreen() {
   );
 }
 
+// TELA DE CALENDÁRIO
 export function CalendarScreen() {
   const [feriados, setFeriados] = useState<Feriado[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -131,6 +133,7 @@ export function CalendarScreen() {
   );
 }
 
+// TELA DE TAREFAS
 export function TasksScreen() {
   const [atividades, setAtividades] = useState<typeof atividadesMock>([]);
   const [carregando, setCarregando] = useState(true);
@@ -142,6 +145,7 @@ export function TasksScreen() {
         setAtividades(dados);
       } catch (error) {
         console.error('Erro ao carregar atividades:', error);
+        Alert.alert('Erro', 'Não foi possível carregar as tarefas.');
       } finally {
         setCarregando(false);
       }
@@ -151,8 +155,20 @@ export function TasksScreen() {
   }, []);
 
   async function criarLembrete(titulo: string) {
+    Alert.alert('Etapa 1', 'Entrou na função criarLembrete.');
+
     try {
       const data = new Date(Date.now() + 60 * 1000);
+
+      Alert.alert(
+        'Etapa 2',
+        'Tentando chamar o serviço de notificações.'
+      );
+
+      console.log(
+        '[TELA] Iniciando agendamento:',
+        data.toISOString()
+      );
 
       const id = await agendarNotificacao(
         `Lembrete: ${titulo}`,
@@ -160,18 +176,20 @@ export function TasksScreen() {
         data
       );
 
-      Alert.alert(
-        'Lembrete agendado!',
-        `Você receberá uma notificação em aproximadamente 1 minuto.\nID: ${id}`
-      );
-    } catch (error) {
-      console.error('Erro ao agendar notificação:', error);
+      console.log('[TELA] Notificação agendada:', id);
 
       Alert.alert(
-        'Erro',
+        'Sucesso',
+        `Notificação agendada!\nID: ${id}`
+      );
+    } catch (error) {
+      console.error('[TELA] Erro ao agendar:', error);
+
+      Alert.alert(
+        'Erro ao agendar',
         error instanceof Error
           ? error.message
-          : 'Não foi possível agendar o lembrete.'
+          : String(error)
       );
     }
   }
@@ -188,19 +206,33 @@ export function TasksScreen() {
         atividades.map(item => (
           <Card key={item.id}>
             <Text style={styles.cardTitle}>{item.titulo}</Text>
+
             <Text style={styles.cardText}>
               Tipo: {item.tipo.replace('_', ' ')}
             </Text>
+
             <Text style={styles.cardText}>
               Status: {item.status.replace('_', ' ')}
             </Text>
+
             <Text style={styles.cardText}>
               Prioridade: {item.prioridade}
             </Text>
 
             <Button
               title="Agendar lembrete"
-              onPress={() => criarLembrete(item.titulo)}
+              onPress={() => {
+                Alert.alert(
+                  'Teste',
+                  'O botão está funcionando!',
+                  [
+                    {
+                      text: 'Continuar',
+                      onPress: () => criarLembrete(item.titulo),
+                    },
+                  ]
+                );
+              }}
             />
           </Card>
         ))
@@ -209,6 +241,7 @@ export function TasksScreen() {
   );
 }
 
+// TELA DE DISCIPLINAS
 export function SubjectsScreen() {
   return (
     <Container>
@@ -222,11 +255,16 @@ export function SubjectsScreen() {
         return (
           <Card key={item.id}>
             <View
-              style={[styles.subjectColor, { backgroundColor: item.cor }]}
+              style={[
+                styles.subjectColor,
+                { backgroundColor: item.cor },
+              ]}
             />
+
             <Text style={styles.cardTitle}>{item.nome}</Text>
             <Text style={styles.cardText}>{item.codigo}</Text>
             <Text style={styles.cardText}>{professor?.nome}</Text>
+
             <Text style={styles.cardText}>
               Carga horária: {item.cargaHoraria}h
             </Text>
@@ -237,6 +275,7 @@ export function SubjectsScreen() {
   );
 }
 
+// TELA DE PERFIL
 export function ProfileScreen() {
   return (
     <Container>
@@ -247,6 +286,7 @@ export function ProfileScreen() {
         <Text style={styles.cardText}>{usuarioMock.email}</Text>
         <Text style={styles.cardText}>{usuarioMock.instituicao}</Text>
         <Text style={styles.cardText}>{usuarioMock.curso}</Text>
+
         <Text style={styles.cardText}>
           Período: {usuarioMock.periodo}
         </Text>
@@ -255,26 +295,31 @@ export function ProfileScreen() {
   );
 }
 
+// ESTILOS
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
   },
+
   content: {
     padding: spacing.md,
     paddingBottom: spacing.xl,
   },
+
   title: {
     fontSize: 24,
     fontWeight: 'bold',
     color: colors.text,
     marginBottom: spacing.md,
   },
+
   subtitle: {
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
+
   card: {
     backgroundColor: colors.surface,
     padding: spacing.md,
@@ -283,22 +328,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+
   cardTitle: {
     fontSize: 16,
     fontWeight: 'bold',
     color: colors.text,
     marginBottom: spacing.xs,
   },
+
   cardText: {
     fontSize: 14,
     color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
+
   tag: {
     color: colors.primary,
     fontWeight: 'bold',
     marginTop: spacing.xs,
   },
+
   subjectColor: {
     width: 35,
     height: 5,
