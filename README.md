@@ -17,17 +17,23 @@ A proposta é centralizar as informações acadêmicas em um único ambiente, pe
 - Acompanhar disciplinas, professores e tarefas.
 - Melhorar a organização e o planejamento da rotina universitária.
 
-## ✨ Funcionalidades do protótipo
+## ✨ Funcionalidades implementadas
 
-O protótipo contempla as seguintes telas principais:
+O protótipo contempla cinco telas principais:
 
-- **Início:** resumo acadêmico, quantidade de atividades pendentes e próximas entregas.
-- **Calendário:** visualização das atividades organizadas por data.
-- **Tarefas:** listagem das atividades, prioridades e seus status.
-- **Disciplinas:** visualização das disciplinas cadastradas, códigos, professores e carga horária.
-- **Perfil:** apresentação das informações do estudante.
+- **Início:** apresenta um resumo acadêmico, a quantidade de atividades e as próximas entregas.
+- **Calendário:** apresenta as atividades acadêmicas e os feriados nacionais consultados por uma API externa.
+- **Tarefas:** permite consultar e gerenciar atividades, incluindo suas prioridades e seus status.
+- **Disciplinas:** permite cadastrar, consultar, editar e excluir disciplinas, com informações como código, professor e carga horária.
+- **Perfil:** apresenta as informações do estudante.
 
-Os dados utilizados nesta versão são simulados (mockados), permitindo demonstrar as interfaces e a navegação sem a necessidade de um backend.
+Além das telas, o aplicativo contempla:
+
+- **Persistência local:** armazenamento de informações utilizando SQLite.
+- **Operações CRUD:** cadastro, consulta, edição e exclusão de atividades e disciplinas.
+- **API externa:** consulta de feriados nacionais por meio da BrasilAPI.
+- **Notificações locais:** agendamento de notificações para lembretes de atividades.
+- **Dados iniciais:** utilização de dados simulados para popular o banco de dados na inicialização.
 
 ## 🛠️ Tecnologias utilizadas
 
@@ -36,21 +42,24 @@ Os dados utilizados nesta versão são simulados (mockados), permitindo demonstr
 - [TypeScript](https://www.typescriptlang.org/) — tipagem estática.
 - [React Navigation](https://reactnavigation.org/) — navegação entre telas.
 - [Expo Vector Icons](https://icons.expo.fyi/) — ícones da interface.
+- [Expo SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/) — persistência local de dados.
+- [Expo Notifications](https://docs.expo.dev/versions/latest/sdk/notifications/) — gerenciamento de notificações locais.
+- [BrasilAPI](https://brasilapi.com.br/) — consulta de feriados nacionais.
 - [React Native Web](https://necolas.github.io/react-native-web/) — suporte à execução no navegador.
 - [Node.js](https://nodejs.org/) — ambiente de execução.
 - npm — gerenciamento de dependências.
 
 ## 📱 Navegação
 
-O aplicativo utiliza navegação por abas inferiores (Bottom Tab Navigation), com cinco seções principais:
+O aplicativo utiliza navegação por abas inferiores (*Bottom Tab Navigation*), com cinco seções principais:
 
 | Tela | Descrição |
 |---|---|
-| Início | Resumo e próximas atividades |
-| Calendário | Atividades organizadas por data |
-| Tarefas | Lista de atividades e seus status |
-| Disciplinas | Disciplinas e informações dos professores |
-| Perfil | Informações do usuário |
+| Início | Resumo acadêmico e próximas atividades |
+| Calendário | Atividades e feriados nacionais |
+| Tarefas | Gerenciamento de atividades e seus status |
+| Disciplinas | Gerenciamento de disciplinas e informações dos professores |
+| Perfil | Informações do estudante |
 
 ## 📦 Modelagem de dados
 
@@ -141,6 +150,28 @@ Representa um lembrete vinculado a uma atividade.
 - `EM_ANDAMENTO`
 - `CONCLUIDA`
 
+## 💾 Persistência de dados
+
+O UniAgenda utiliza SQLite para armazenar localmente as informações do estudante, professores, disciplinas, atividades e lembretes.
+
+O banco de dados é inicializado quando o aplicativo é aberto. Nesse processo, os dados simulados definidos em `src/data/mockData.ts` são utilizados para realizar a carga inicial.
+
+Após a inicialização, as operações de consulta, cadastro, edição e exclusão são realizadas por meio dos repositórios responsáveis pelo acesso ao banco de dados.
+
+## 🌐 Integração com API externa
+
+O aplicativo utiliza a **BrasilAPI** para consultar os feriados nacionais do ano atual.
+
+As informações retornadas são apresentadas na tela de Calendário, demonstrando a integração do aplicativo com um serviço externo.
+
+A consulta depende de conexão com a internet. Caso ocorra uma falha, o aplicativo apresenta uma mensagem informando que não foi possível carregar os feriados.
+
+## 🔔 Notificações locais
+
+O UniAgenda utiliza o módulo Expo Notifications para solicitar permissão e agendar notificações locais relacionadas às atividades acadêmicas.
+
+Esse recurso permite demonstrar o funcionamento de lembretes diretamente no dispositivo, sem depender de um servidor de notificações remoto.
+
 ## 📂 Estrutura do projeto
 
 ```text
@@ -151,19 +182,20 @@ UniAgenda/
 │   └── images/
 ├── src/
 │   ├── components/
-│   │   ├── cards/
-│   │   ├── common/
-│   │   └── navigation/
-│   ├── contexts/
 │   ├── data/
 │   │   └── mockData.ts
-│   ├── hooks/
+│   ├── database/
+│   │   ├── database.ts
+│   │   ├── seed.ts
+│   │   └── repositories/
 │   ├── models/
 │   │   └── index.ts
 │   ├── navigation/
 │   │   └── AppNavigator.tsx
 │   ├── screens/
-│   │   └── index.tsx
+│   ├── services/
+│   │   ├── feriadosService.ts
+│   │   └── notificacoesService.ts
 │   ├── styles/
 │   │   └── theme.ts
 │   └── utils/
@@ -226,13 +258,13 @@ Após a inicialização, um QR Code será exibido no terminal.
 
 ### 3. Executar no navegador (Expo Web)
 
-Para executar o projeto diretamente no navegador, sem precisar instalar o Expo Go:
+Para iniciar a versão Web:
 
 ```bash
 npx expo start --web
 ```
 
-O Expo iniciará o servidor Web e disponibilizará o aplicativo no navegador padrão.
+O Expo iniciará o servidor Web e disponibilizará o aplicativo no navegador.
 
 Caso a página não abra automaticamente, acesse o endereço indicado no terminal. Normalmente:
 
@@ -240,13 +272,15 @@ Caso a página não abra automaticamente, acesse o endereço indicado no termina
 http://localhost:8081
 ```
 
-Se a porta 8081 estiver ocupada, o Expo poderá utilizar outra porta, como 8082. Nesse caso, utilize o endereço exibido no terminal.
+Se a porta estiver ocupada, utilize o endereço exibido no terminal.
 
-> A execução Web utiliza React Native Web para adaptar os componentes do React Native ao navegador.
+> Algumas funcionalidades que dependem de recursos nativos do dispositivo, como SQLite e notificações, podem apresentar limitações na execução Web. Para testar todas as funcionalidades do protótipo, recomenda-se utilizar um dispositivo Android.
 
-## 🧪 Dados simulados
+## 🧪 Dados iniciais
 
-O protótipo utiliza dados simulados definidos em `src/data/mockData.ts`, incluindo:
+O projeto utiliza dados simulados definidos em `src/data/mockData.ts` para popular inicialmente o banco de dados.
+
+Esses dados incluem:
 
 - Um usuário.
 - Professores.
@@ -254,7 +288,7 @@ O protótipo utiliza dados simulados definidos em `src/data/mockData.ts`, inclui
 - Atividades acadêmicas.
 - Lembretes.
 
-Esses dados são utilizados para preencher as telas e demonstrar o funcionamento da interface.
+Os dados iniciais permitem demonstrar o funcionamento do aplicativo sem exigir que o estudante cadastre todas as informações manualmente.
 
 ## 👥 Equipe — CodeClass
 
@@ -274,9 +308,9 @@ Esses dados são utilizados para preencher as telas e demonstrar o funcionamento
 
 ## 📌 Status do projeto
 
-O UniAgenda encontra-se em desenvolvimento, com foco na construção do protótipo, modelagem das entidades, implementação das interfaces e navegação entre telas.
+O UniAgenda possui um protótipo funcional com navegação entre telas, modelagem de entidades, persistência local com SQLite, operações CRUD para atividades e disciplinas, integração com API externa e notificações locais.
 
-Esta versão utiliza dados simulados e não possui integração com backend ou banco de dados remoto.
+O projeto foi desenvolvido para fins acadêmicos e utiliza armazenamento local, sem integração com um backend remoto.
 
 ---
 

@@ -1,8 +1,7 @@
 
 import React from 'react';
-import { Text } from 'react-native';
-
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   HomeScreen,
@@ -13,8 +12,6 @@ import {
 } from '../screens';
 
 import { colors } from '../styles/theme';
-
-import { Ionicons } from '@expo/vector-icons';
 
 const Tab = createBottomTabNavigator();
 
@@ -55,26 +52,11 @@ export default function AppNavigator() {
         ),
       })}
     >
-      <Tab.Screen
-        name="Inicio"
-        component={HomeScreen}
-      />
-      <Tab.Screen
-        name="Calendario"
-        component={CalendarScreen}
-      />
-      <Tab.Screen
-        name="Tarefas"
-        component={TasksScreen}
-      />
-      <Tab.Screen
-        name="Disciplinas"
-        component={SubjectsScreen}
-      />
-      <Tab.Screen
-        name="Perfil"
-        component={ProfileScreen}
-      />
+      <Tab.Screen name="Inicio" component={HomeScreen} />
+      <Tab.Screen name="Calendario" component={CalendarScreen} />
+      <Tab.Screen name="Tarefas" component={TasksScreen} />
+      <Tab.Screen name="Disciplinas" component={SubjectsScreen} />
+      <Tab.Screen name="Perfil" component={ProfileScreen} />
     </Tab.Navigator>
   );
 }
