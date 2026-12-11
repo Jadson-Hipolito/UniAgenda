@@ -1,10 +1,12 @@
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
+  Alert,
+  Button,
 } from 'react-native';
 
 import {
@@ -14,6 +16,9 @@ import {
   professoresMock,
 } from '../data/mockData';
 
+import { buscarAtividades } from '../database/atividadeRepository';
+import { buscarFeriados, Feriado } from '../services/feriadosService';
+import { agendarNotificacao } from '../services/notificacoesService';
 import { colors, spacing, radius } from '../styles/theme';
 
 function Container({ children }: { children: React.ReactNode }) {
@@ -68,44 +73,138 @@ export function HomeScreen() {
 }
 
 export function CalendarScreen() {
+  const [feriados, setFeriados] = useState<Feriado[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    async function carregarFeriados() {
+      try {
+        const dados = await buscarFeriados(2026);
+        setFeriados(dados);
+      } catch (error) {
+        setErro(
+          'Não foi possível carregar os feriados. Verifique sua conexão.'
+        );
+        console.error('Erro na API de feriados:', error);
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarFeriados();
+  }, []);
+
   return (
     <Container>
       <Title>Calendário</Title>
-      <Text style={styles.subtitle}>
-        Atividades organizadas por data
-      </Text>
+      <Text style={styles.subtitle}>Atividades acadêmicas</Text>
 
       {atividadesMock.map(item => (
         <Card key={item.id}>
           <Text style={styles.cardTitle}>{item.titulo}</Text>
           <Text style={styles.cardText}>
-            {new Date(item.dataEntrega).toLocaleDateString('pt-BR')}
+            Entrega: {new Date(item.dataEntrega).toLocaleDateString('pt-BR')}
           </Text>
         </Card>
       ))}
+
+      <Title>Feriados nacionais de 2026</Title>
+
+      {carregando ? (
+        <Text style={styles.cardText}>Consultando API...</Text>
+      ) : erro ? (
+        <Text style={styles.cardText}>{erro}</Text>
+      ) : feriados.length === 0 ? (
+        <Text style={styles.cardText}>Nenhum feriado encontrado.</Text>
+      ) : (
+        feriados.map((feriado, index) => (
+          <Card key={`${feriado.date}-${index}`}>
+            <Text style={styles.cardTitle}>{feriado.name}</Text>
+            <Text style={styles.cardText}>
+              Data: {new Date(`${feriado.date}T12:00:00`).toLocaleDateString('pt-BR')}
+            </Text>
+          </Card>
+        ))
+      )}
     </Container>
   );
 }
 
 export function TasksScreen() {
+  const [atividades, setAtividades] = useState<typeof atividadesMock>([]);
+  const [carregando, setCarregando] = useState(true);
+
+  useEffect(() => {
+    async function carregarAtividades() {
+      try {
+        const dados = await buscarAtividades();
+        setAtividades(dados);
+      } catch (error) {
+        console.error('Erro ao carregar atividades:', error);
+      } finally {
+        setCarregando(false);
+      }
+    }
+
+    carregarAtividades();
+  }, []);
+
+  async function criarLembrete(titulo: string) {
+    try {
+      const data = new Date(Date.now() + 60 * 1000);
+
+      const id = await agendarNotificacao(
+        `Lembrete: ${titulo}`,
+        'Não se esqueça de conferir sua atividade no UniAgenda!',
+        data
+      );
+
+      Alert.alert(
+        'Lembrete agendado!',
+        `Você receberá uma notificação em aproximadamente 1 minuto.\nID: ${id}`
+      );
+    } catch (error) {
+      console.error('Erro ao agendar notificação:', error);
+
+      Alert.alert(
+        'Erro',
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível agendar o lembrete.'
+      );
+    }
+  }
+
   return (
     <Container>
       <Title>Minhas tarefas</Title>
 
-      {atividadesMock.map(item => (
-        <Card key={item.id}>
-          <Text style={styles.cardTitle}>{item.titulo}</Text>
-          <Text style={styles.cardText}>
-            Tipo: {item.tipo.replace('_', ' ')}
-          </Text>
-          <Text style={styles.cardText}>
-            Status: {item.status.replace('_', ' ')}
-          </Text>
-          <Text style={styles.cardText}>
-            Prioridade: {item.prioridade}
-          </Text>
-        </Card>
-      ))}
+      {carregando ? (
+        <Text style={styles.cardText}>Carregando tarefas...</Text>
+      ) : atividades.length === 0 ? (
+        <Text style={styles.cardText}>Nenhuma tarefa cadastrada.</Text>
+      ) : (
+        atividades.map(item => (
+          <Card key={item.id}>
+            <Text style={styles.cardTitle}>{item.titulo}</Text>
+            <Text style={styles.cardText}>
+              Tipo: {item.tipo.replace('_', ' ')}
+            </Text>
+            <Text style={styles.cardText}>
+              Status: {item.status.replace('_', ' ')}
+            </Text>
+            <Text style={styles.cardText}>
+              Prioridade: {item.prioridade}
+            </Text>
+
+            <Button
+              title="Agendar lembrete"
+              onPress={() => criarLembrete(item.titulo)}
+            />
+          </Card>
+        ))
+      )}
     </Container>
   );
 }
@@ -127,9 +226,7 @@ export function SubjectsScreen() {
             />
             <Text style={styles.cardTitle}>{item.nome}</Text>
             <Text style={styles.cardText}>{item.codigo}</Text>
-            <Text style={styles.cardText}>
-              {professor?.nome}
-            </Text>
+            <Text style={styles.cardText}>{professor?.nome}</Text>
             <Text style={styles.cardText}>
               Carga horária: {item.cargaHoraria}h
             </Text>

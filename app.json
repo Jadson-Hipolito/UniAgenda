@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "UniAgenda",
@@ -27,6 +26,9 @@
       "eas": {
         "projectId": "429a1f71-395a-4256-88d5-5d2f718f298c"
       }
-    }
+    },
+    "plugins": [
+      "expo-sqlite"
+    ]
   }
 }
